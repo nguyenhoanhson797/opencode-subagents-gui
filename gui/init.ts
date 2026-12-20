@@ -702,8 +702,10 @@ export default plugin.defineWindow((ctx) => {
         { size: 11, color: "text-muted", tabular: true },
       ),
     ];
+    // No vertical padding of its own: the card's padding is the inset, and the
+    // list's `gap` separates sessions from each other.
     return ui.col(
-      { w: "full", gap: 6, pl: Math.max(0, row.depth - 1) * 10, py: 9 },
+      { w: "full", gap: 4, pl: Math.max(0, row.depth - 1) * 10 },
       [
         ui.row({ w: "full", align: "center", gap: 7 }, [
           ui.box({ w: 7, h: 7, radius: 4, fill: dot }),
@@ -748,8 +750,8 @@ export default plugin.defineWindow((ctx) => {
     return ui.frame(
       {
         w: "full",
-        px: 14,
-        py: 12,
+        px: 10,
+        py: 8,
         gap: 12,
         radius: 10,
         fill: "surface-1",
@@ -806,7 +808,7 @@ export default plugin.defineWindow((ctx) => {
       const isMobile = props.placement === "mobile";
       const visibleCount = Math.min(rows.length, Math.max(LIVE_PAGE, state.liveLimit));
       const remaining = rows.length - visibleCount;
-      const ROW_HEIGHT = 72;
+      const ROW_HEIGHT = 46;
       const ROW_GAP = 12;
       const listMax = Math.max(120, props.height - 170 - (remaining > 0 ? 40 : 0));
       // Hug the content: a short run history gives a short card, and the list only
@@ -827,7 +829,7 @@ export default plugin.defineWindow((ctx) => {
             w: "full",
             ...(isMobile ? {} : { h: listHeight }),
             count: visibleCount,
-            estimatedRowHeight: 72,
+            estimatedRowHeight: ROW_HEIGHT,
             gap: 12,
             version: `${rows.length}:${visibleCount}:${rows[0]?.session.id ?? ""}:${rows[rows.length - 1]?.session.id ?? ""}`,
             rowVersions: rows
