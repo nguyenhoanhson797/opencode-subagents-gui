@@ -380,11 +380,30 @@ export default plugin.defineWindow((ctx) => {
       : body) as T;
   }
 
+  // Which prefix reaches the server's HTTP API: "" when it is mounted at the
+  // root, "/api" when the Desktop app serves it under /api. Discovered on the
+  // first GET and reused (the desktop server answers unknown paths with the SPA).
+  let apiPrefix: "" | "/api" = "";
+
   async function requestJson<T>(method: "GET" | "POST", path: string, directory?: string): Promise<T> {
-    const res = await Server.RequestAsync(method, path, undefined, {
-      ...(directory ? { directory } : {}),
-      timeout: 30,
-    });
+    const send = (p: string) =>
+      Server.RequestAsync(method, p, undefined, {
+        ...(directory ? { directory } : {}),
+        timeout: 30,
+      });
+    let res = await send(apiPrefix + path);
+    const empty =
+      !res.ok ||
+      res.json === undefined ||
+      (Array.isArray(res.json as unknown) && (res.json as unknown[]).length === 0);
+    if (empty && method === "GET") {
+      const alternate: "" | "/api" = apiPrefix === "" ? "/api" : "";
+      const retry = await send(alternate + path);
+      if (retry.ok && retry.json !== undefined) {
+        apiPrefix = alternate;
+        res = retry;
+      }
+    }
     if (!res.ok) throw new Error(res.error ?? res.text ?? `${method} ${path} failed`);
     return res.json as T;
   }
@@ -710,7 +729,7 @@ export default plugin.defineWindow((ctx) => {
     state.stoppingId = session.id;
     changed.Fire();
     try {
-      const res = await Server.RequestAsync("POST", `/session/${Server.EncodeUri(session.id)}/abort`, {}, {
+      const res = await Server.RequestAsync("POST", `${apiPrefix}/session/${Server.EncodeUri(session.id)}/abort`, {}, {
         server: session.serverId,
         ...(session.directory ? { directory: session.directory } : {}),
         timeout: 30,
