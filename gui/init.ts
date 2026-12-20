@@ -361,7 +361,7 @@ export default plugin.defineWindow((ctx) => {
     editing: undefined as Editing | undefined,
     stoppingId: undefined as string | undefined,
     /** Tracker rows revealed so far; grows by LIVE_PAGE via scroll/load-more. */
-    liveLimit: 30,
+    liveLimit: LIVE_PAGE,
   };
 
   let agentsSeq = 0;
@@ -617,19 +617,26 @@ export default plugin.defineWindow((ctx) => {
     }
     const collected: Array<{ session: Session; depth: number }> = [];
     let frontier: Array<{ id: string; depth: number }> = [{ id: rootId, depth: 0 }];
-    outer: for (let depth = 1; depth <= MAX_CHILD_DEPTH && frontier.length > 0; depth += 1) {
+    for (let depth = 1; depth <= MAX_CHILD_DEPTH && frontier.length > 0; depth += 1) {
       const next: Array<{ id: string; depth: number }> = [];
       for (const parent of frontier) {
         for (const child of byParent.get(parent.id) ?? []) {
-          if (collected.length >= MAX_CHILD_SESSIONS) break outer;
           collected.push({ session: child, depth: parent.depth + 1 });
           next.push({ id: child.id, depth: parent.depth + 1 });
         }
       }
       frontier = next;
     }
-    collected.sort((a, b) => (a.session.created ?? 0) - (b.session.created ?? 0));
-    return collected.map((entry) => ({
+    // Newest runs first, so a just-started subagent is always the top row.
+    // Sort before capping: if the cap ever bites, the newest sessions survive,
+    // not whichever the traversal happened to reach first.
+    collected.sort(
+      (a, b) =>
+        (b.session.created ?? 0) - (a.session.created ?? 0) ||
+        (b.session.updated ?? 0) - (a.session.updated ?? 0) ||
+        b.session.id.localeCompare(a.session.id),
+    );
+    return collected.slice(0, MAX_CHILD_SESSIONS).map((entry) => ({
       ...entry,
       running: entry.session.busy === true || entry.session.status === "busy",
     }));
@@ -696,7 +703,7 @@ export default plugin.defineWindow((ctx) => {
       ),
     ];
     return ui.col(
-      { w: "full", gap: 3, pl: Math.max(0, row.depth - 1) * 10, py: 3 },
+      { w: "full", gap: 6, pl: Math.max(0, row.depth - 1) * 10, py: 9 },
       [
         ui.row({ w: "full", align: "center", gap: 7 }, [
           ui.box({ w: 7, h: 7, radius: 4, fill: dot }),
@@ -756,14 +763,9 @@ export default plugin.defineWindow((ctx) => {
   function panelBody(props: PanelProps) {
     const p = getPrefs();
     const now = System.Now();
+    // liveRowsFor returns newest runs first, so a just-started subagent is
+    // always the top row, in every placement.
     const rows = p.live ? liveRowsFor(props) : [];
-    // Newest runs first, so a just-started subagent is always the top row.
-    const sorted = [...rows].sort(
-      (a, b) =>
-        (b.session.created ?? 0) - (a.session.created ?? 0) ||
-        (b.session.updated ?? 0) - (a.session.updated ?? 0) ||
-        b.session.id.localeCompare(a.session.id),
-    );
     const running = rows.filter((row) => row.running).length;
 
     const children: UiNode[] = [
@@ -794,41 +796,40 @@ export default plugin.defineWindow((ctx) => {
       children.push(ui.text(t("panel.live.off"), { color: "text-muted", wrap: true }));
     } else if (rows.length === 0) {
       children.push(ui.text(t("panel.live.empty"), { color: "text-muted" }));
-    } else if (props.placement === "mobile") {
-      children.push(
-        cardFrame(
-          sorted.flatMap((row, index) => [
-            ...(index > 0 ? [ui.divider({})] : []),
-            runRowNode(row, now),
-          ]),
-        ),
-      );
     } else {
-      // Side pane: virtualized list (only visible rows are built) revealed a page at a
-      // time; scrolling near the end or the button below reveals more. The list gets
-      // the pane height minus header/footer/card chrome, so the panel itself does not
-      // scroll — the list scrolls.
-      const visibleCount = Math.min(sorted.length, Math.max(LIVE_PAGE, state.liveLimit));
-      const remaining = sorted.length - visibleCount;
+      // Virtualized list in both placements (only visible rows are built, so
+      // hundreds of sessions stay cheap), revealed a page at a time: scrolling
+      // near the end or the button below reveals more. The side pane gives the
+      // list a fixed height (pane height minus header/footer/card chrome) and
+      // the list scrolls itself; on mobile the list has no scroll of its own
+      // and sits in the panel's scrolling column instead.
+      const isMobile = props.placement === "mobile";
+      const visibleCount = Math.min(rows.length, Math.max(LIVE_PAGE, state.liveLimit));
+      const remaining = rows.length - visibleCount;
       const listHeight = Math.max(120, props.height - 170 - (remaining > 0 ? 40 : 0));
       const growMore = () => {
-        if (visibleCount < sorted.length) {
+        if (visibleCount < rows.length) {
           state.liveLimit = visibleCount + LIVE_PAGE;
           changed.Fire();
         }
       };
+      const timeBucket = Math.floor(now / 60_000);
       children.push(
         cardFrame([
           ui.virtualList({
             w: "full",
-            h: listHeight,
+            ...(isMobile ? {} : { h: listHeight }),
             count: visibleCount,
-            estimatedRowHeight: 58,
-            version: `${sorted.length}:${sorted.reduce((sum, r) => sum + r.session.version, 0)}:${state.liveLimit}:${Math.floor(now / 60_000)}`,
-            scrollY: true,
-            rowKey: (index) => sorted[index]?.session.id ?? String(index),
+            estimatedRowHeight: 72,
+            gap: 12,
+            version: `${rows.length}:${visibleCount}:${rows[0]?.session.id ?? ""}:${rows[rows.length - 1]?.session.id ?? ""}`,
+            rowVersions: rows
+              .slice(0, visibleCount)
+              .map((row) => `${row.session.version}:${timeBucket}`),
+            scrollY: !isMobile,
+            rowKey: (index) => rows[index]?.session.id ?? String(index),
             renderRow: (index) => {
-              const row = sorted[index];
+              const row = rows[index];
               return row ? runRowNode(row, now) : ui.box({ w: "full", h: 0 });
             },
             onVisibleRows: (ev) => {
