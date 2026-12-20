@@ -733,6 +733,23 @@ export default plugin.defineWindow((ctx) => {
     );
   }
 
+  /** A bordered card wrapper — the frame the old CSS card gave every section. */
+  function cardFrame(children: UiNode[]): UiNode {
+    return ui.frame(
+      {
+        w: "full",
+        px: 14,
+        py: 12,
+        gap: 12,
+        radius: 10,
+        fill: "surface-1",
+        border: "border-base",
+        borderWidth: 0.5,
+      },
+      children,
+    );
+  }
+
   function panelBody(props: PanelProps) {
     const p = getPrefs();
     const now = System.Now();
@@ -768,7 +785,14 @@ export default plugin.defineWindow((ctx) => {
     } else if (rows.length === 0) {
       children.push(ui.text(t("panel.live.empty"), { color: "text-muted" }));
     } else {
-      for (const row of rows) children.push(runRowNode(row, now));
+      children.push(
+        cardFrame(
+          rows.flatMap((row, index) => [
+            ...(index > 0 ? [ui.divider({})] : []),
+            runRowNode(row, now),
+          ]),
+        ),
+      );
     }
 
     children.push(ui.text(t("panel.panelNote"), { color: "text-muted", size: 12, wrap: true }));
@@ -1141,7 +1165,8 @@ export default plugin.defineWindow((ctx) => {
         children.push(labelText(t("editor.raw")), ui.text(seed.raw, { size: 11, wrap: true }));
       }
       children.push(editorActions(ed));
-      return ui.col({ w: "full", gap: 10 }, children);
+      const [header, ...rest] = children;
+      return ui.col({ w: "full", gap: 10 }, [header, cardFrame(rest)]);
     }
 
     const directory = routedDirectory();
@@ -1501,7 +1526,8 @@ export default plugin.defineWindow((ctx) => {
       editorActions(ed),
     );
 
-    return ui.col({ w: "full", gap: 12 }, children);
+    const [header, ...form] = children;
+    return ui.col({ w: "full", gap: 12 }, [header, cardFrame(form)]);
   }
 
   /* ---------------- agent manager ---------------- */
@@ -1824,10 +1850,6 @@ export default plugin.defineWindow((ctx) => {
     const p = getPrefs();
     const agentsNode = state.editing ? editorBody(state.editing) : managerBody();
     return ui.col({ w: "full", pad: 16, gap: 20 }, [
-      ui.col({ w: "full", gap: 4 }, [
-        ui.text(t("settings.title"), { size: 20, weight: "semibold" }),
-        ui.text(t("settings.description"), { color: "text-muted", wrap: true }),
-      ]),
       ui.col({ w: "full", gap: 10 }, [
         ui.text(t("settings.agents"), { size: 14, weight: "semibold" }),
         agentsNode,
