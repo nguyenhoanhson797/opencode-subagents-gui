@@ -630,6 +630,25 @@ export default plugin.defineWindow((ctx) => {
     ]);
   }
 
+  /**
+   * A row whose control needs the full width (a multiline box): label and hint
+   * on their own line, then the control spanning the card beneath them.
+   */
+  function formRowStacked(
+    label: string,
+    required: boolean,
+    hint: string | undefined,
+    control: UiNode,
+  ): UiNode {
+    return ui.col({ w: "full", gap: 6, py: 10 }, [
+      ui.col({ w: "full", gap: 2 }, [
+        labelText(label, required),
+        ...(hint ? [hintText(hint)] : []),
+      ]),
+      control,
+    ]);
+  }
+
   /** A titled group of rows: section heading, then the rows split by hairlines. */
   function formSection(title: string, rows: UiNode[]): UiNode {
     const children: UiNode[] = [ui.text(title, { size: 12, weight: "semibold", color: "text-muted" })];
@@ -1552,6 +1571,13 @@ export default plugin.defineWindow((ctx) => {
           disabled: locked,
           invalid: errors.includes(t("editor.error.id")),
         })),
+        formRowStacked(t("editor.description"), true, t("editor.description.hint"), ui.field({
+          w: "full",
+          editor: descEd,
+          label: t("editor.description"),
+          multiline: true,
+          invalid: errors.includes(t("editor.error.description")),
+        })),
         formRow(t("editor.scope"), false, t("editor.scope.hint"), ui.select({
           w: 280,
           label: t("editor.scope"),
@@ -1564,12 +1590,6 @@ export default plugin.defineWindow((ctx) => {
               changed.Fire();
             }
           },
-        })),
-        formRow(t("editor.description"), true, t("editor.description.hint"), ui.field({
-          w: 280,
-          editor: descEd,
-          label: t("editor.description"),
-          invalid: errors.includes(t("editor.error.description")),
         })),
         ...(conflicts.other
           ? [ui.text(t("editor.conflict.other"), { color: "text-muted", size: 12, wrap: true })]
