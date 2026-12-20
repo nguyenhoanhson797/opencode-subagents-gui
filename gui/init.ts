@@ -1729,11 +1729,35 @@ export default plugin.defineWindow((ctx) => {
     return ui.badge({ text, variant, ...(help ? { help } : {}) });
   }
 
+  /** What the list says about an agent beyond its title and badges. */
+  function agentFacts(draft: AgentDraft): string[] {
+    const facts: string[] = [
+      draft.model ? shortModel(draft.model) : t("panel.fact.inheritModel"),
+    ];
+    if (draft.steps) facts.push(t("panel.fact.steps", { count: String(draft.steps) }));
+    if (draft.permissions.length > 0) {
+      facts.push(t("panel.fact.permissions", { count: String(draft.permissions.length) }));
+    }
+    const headers = Object.keys(draft.request.headers ?? {}).length;
+    if (headers > 0) facts.push(t("panel.fact.headers", { count: String(headers) }));
+    if (draft.request.body !== undefined) facts.push(t("panel.fact.body"));
+    return facts;
+  }
+
+  function effectiveFacts(agent: EffectiveAgent): string[] {
+    const facts: string[] = [modelOf(agent) || t("panel.fact.inheritModel")];
+    if (agent.steps) facts.push(t("panel.fact.steps", { count: String(agent.steps) }));
+    if ((agent.permissions?.length ?? 0) > 0) {
+      facts.push(t("panel.fact.permissions", { count: String(agent.permissions?.length) }));
+    }
+    return facts;
+  }
+
   function agentCard(opts: {
     title: string;
     badges: UiNode[];
     description?: string;
-    meta: string;
+    facts: string[];
     onOpen: () => void;
     onOverride?: () => void;
     onDelete?: () => void;
@@ -1745,10 +1769,23 @@ export default plugin.defineWindow((ctx) => {
       ]),
     ];
     if (opts.description) {
-      main.push(ui.text(opts.description, { size: 12, color: "text-muted", wrap: true }));
+      // Descriptions are prose; two lines are enough to recognize the agent.
+      main.push(
+        ui.text(opts.description, { size: 12, color: "text-muted", wrap: true, maxLines: 2 }),
+      );
     }
-    if (opts.meta) {
-      main.push(ui.text(opts.meta, { size: 11, color: "text-muted", truncate: true }));
+    if (opts.facts.length > 0) {
+      main.push(
+        ui.row(
+          { w: "full", gap: 10, wrap: true },
+          opts.facts.map((fact, index) =>
+            ui.row({ gap: 10, align: "center" }, [
+              ...(index > 0 ? [ui.text("·", { size: 11, color: "text-muted" })] : []),
+              ui.text(fact, { size: 11, color: "text-muted" }),
+            ]),
+          ),
+        ),
+      );
     }
     const actions: UiNode[] = [];
     if (opts.onOverride) {
@@ -1897,9 +1934,7 @@ export default plugin.defineWindow((ctx) => {
                   ...(file.error ? [badge("!", "danger")] : []),
                 ],
                 description: file.draft.description || undefined,
-                meta: [file.id, file.draft.model ? shortModel(file.draft.model) : ""]
-                  .filter(Boolean)
-                  .join(" · "),
+                facts: agentFacts(file.draft),
                 onOpen: () => openEdit(file),
                 onDelete: () => void removeFile(file),
               }),
@@ -1928,9 +1963,7 @@ export default plugin.defineWindow((ctx) => {
                   ...(file.error ? [badge("!", "danger")] : []),
                 ],
                 description: file.draft.description || undefined,
-                meta: [file.id, file.draft.model ? shortModel(file.draft.model) : ""]
-                  .filter(Boolean)
-                  .join(" · "),
+                facts: agentFacts(file.draft),
                 onOpen: () => openEdit(file),
                 onDelete: () => void removeFile(file),
               }),
@@ -1957,7 +1990,7 @@ export default plugin.defineWindow((ctx) => {
                   ...(agent.hidden ? [badge(t("panel.badge.hidden"), "warning")] : []),
                 ],
                 description: agent.description,
-                meta: [agent.id, modelOf(agent)].filter(Boolean).join(" · "),
+                facts: effectiveFacts(agent),
                 onOpen: () => openOverride(agent),
                 onOverride: () => openOverride(agent),
               }),
