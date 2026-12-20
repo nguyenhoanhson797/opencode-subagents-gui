@@ -597,10 +597,16 @@ export default plugin.defineWindow((ctx) => {
     ui.text(required ? `${value} *` : value, { size: 12, weight: "semibold" });
   const hintText = (value: string) => ui.text(value, { size: 11, color: "text-muted", wrap: true });
 
-  function fieldBlock(label: string, required: boolean, hint: string | undefined, node: UiNode): UiNode {
+  function fieldBlock(
+    label: string,
+    required: boolean,
+    hint: string | undefined,
+    node: UiNode,
+    grow = 1,
+  ): UiNode {
     const children: UiNode[] = [labelText(label, required), node];
     if (hint) children.push(hintText(hint));
-    return ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3, align: "stretch" }, children);
+    return ui.col({ w: "full", grow, shrink: true, minW: 0, gap: 3, align: "stretch" }, children);
   }
 
   /* ---------------- live tracker ---------------- */
@@ -1391,15 +1397,17 @@ export default plugin.defineWindow((ctx) => {
     const advancedChildren: UiNode[] = [
       ui.row({ w: "full", gap: 12, align: "stretch" }, [
         fieldBlock(t("editor.steps"), false, t("editor.steps.hint"), ui.field({
+          w: "full",
           editor: stepsEd,
           label: t("editor.steps"),
           placeholder: "8",
           invalid: errors.includes(t("editor.error.steps")),
         })),
-        ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3 }, [
+        ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3, align: "stretch" }, [
           labelText(t("editor.color")),
           ui.row({ w: "full", gap: 8, align: "center" }, [
             ui.field({
+              w: "full",
               editor: colorEd,
               label: t("editor.color"),
               placeholder: "#ff6b6b",
@@ -1485,6 +1493,7 @@ export default plugin.defineWindow((ctx) => {
         ...headerNodes,
       ]),
       fieldBlock(t("editor.body"), false, t("editor.body.hint"), ui.field({
+        w: "full",
         editor: bodyEd,
         label: t("editor.body"),
         placeholder: '{\n  "temperature": 0.1\n}',
@@ -1515,12 +1524,14 @@ export default plugin.defineWindow((ctx) => {
     children.push(
       ui.row({ w: "full", gap: 12, align: "stretch" }, [
         fieldBlock(t("editor.id"), true, t("editor.id.hint"), ui.field({
+          w: "full",
           editor: idEd,
           label: t("editor.id"),
           disabled: locked,
           invalid: errors.includes(t("editor.error.id")),
         })),
         fieldBlock(t("editor.scope"), false, t("editor.scope.hint"), ui.select({
+          w: "full",
           label: t("editor.scope"),
           value: ed.scope,
           disabled: locked,
@@ -1541,35 +1552,27 @@ export default plugin.defineWindow((ctx) => {
 
     children.push(
       fieldBlock(t("editor.description"), true, t("editor.description.hint"), ui.field({
+        w: "full",
         editor: descEd,
         label: t("editor.description"),
         invalid: errors.includes(t("editor.error.description")),
       })),
-      fieldBlock(t("editor.mode"), false, t("editor.mode.hint"), ui.select({
-        label: t("editor.mode"),
-        value: ed.mode,
-        options: AGENT_MODES.map((mode) => ({ value: mode, label: t(`editor.mode.${mode}`) })),
-        onChange: (ev) => {
-          if (ev.value) {
-            ed.mode = ev.value as AgentMode;
-            changed.Fire();
-          }
-        },
-      })),
       ui.row({ w: "full", gap: 12, align: "stretch" }, [
         fieldBlock(t("editor.model"), false, modelHint, ui.select({
+          w: "full",
           label: t("editor.model"),
           value: parsed.base,
           options: modelOptions,
           onChange: (ev) => {
             if (ev.value !== undefined) changeModel(ev.value);
           },
-        })),
+        }), 2),
         fieldBlock(
           t("editor.variant"),
           false,
           state.modelsError,
           ui.select({
+            w: "full",
             label: t("editor.variant"),
             value: parsed.variant,
             disabled: !parsed.base || variantIds.length === 0,
@@ -1583,7 +1586,20 @@ export default plugin.defineWindow((ctx) => {
           }),
         ),
       ]),
+      fieldBlock(t("editor.mode"), false, t("editor.mode.hint"), ui.select({
+        w: "full",
+        label: t("editor.mode"),
+        value: ed.mode,
+        options: AGENT_MODES.map((mode) => ({ value: mode, label: t(`editor.mode.${mode}`) })),
+        onChange: (ev) => {
+          if (ev.value) {
+            ed.mode = ev.value as AgentMode;
+            changed.Fire();
+          }
+        },
+      })),
       fieldBlock(t("editor.system"), false, t("editor.system.hint"), ui.field({
+        w: "full",
         editor: systemEd,
         label: t("editor.system"),
         multiline: true,
