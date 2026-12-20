@@ -55,7 +55,7 @@ jobs:
       - name: Pack the plugin for the installers
         run: |
           mkdir -p stage/opencode-subagents-gui
-          cp -r dist package.json README.md CHANGELOG.md LICENSE stage/opencode-subagents-gui/
+          cp -r dist gui package.json README.md CHANGELOG.md LICENSE stage/opencode-subagents-gui/
           (cd stage && zip -qr ../opencode-subagents-gui.zip opencode-subagents-gui)
           (cd stage && tar -czf ../opencode-subagents-gui.tar.gz opencode-subagents-gui)
           ls -lh opencode-subagents-gui.zip opencode-subagents-gui.tar.gz

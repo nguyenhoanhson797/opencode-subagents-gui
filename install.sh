@@ -8,7 +8,7 @@
 #
 #   curl -fsSL https://github.com/nguyenhoanhson797/opencode-subagents-gui/releases/latest/download/install.sh | sh
 #
-# Pass a version to pin one:  sh install.sh 0.1.0
+# Pass a version to pin one:  sh install.sh 0.2.0
 set -eu
 
 repo="nguyenhoanhson797/opencode-subagents-gui"
@@ -39,8 +39,8 @@ echo "  Downloading $url"
 mkdir -p "$plugins"
 curl -fsSL "$url" | tar -xz -C "$tmp"
 
-if [ ! -f "$tmp/$name/dist/gui-experimental.cjs" ] || [ ! -f "$tmp/$name/package.json" ]; then
-  echo "The download is not a built plugin (dist/gui-experimental.cjs is missing)." >&2
+if [ ! -f "$tmp/$name/gui/plugin.toml" ] || [ ! -f "$tmp/$name/package.json" ]; then
+  echo "The download is not a built plugin (gui/plugin.toml is missing)." >&2
   exit 1
 fi
 

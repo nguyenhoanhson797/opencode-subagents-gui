@@ -1,6 +1,6 @@
 {
   "name": "opencode-subagents-gui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Create, edit, override and track OpenCode subagents from an OpenCode Desktop side panel.",
   "license": "MIT",
@@ -26,11 +26,12 @@
   "main": "./dist/server/index.js",
   "exports": {
     ".": "./dist/server/index.js",
-    "./gui-experimental": "./dist/gui-experimental.cjs",
+    "./gui-experimental": "./gui/plugin.toml",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "gui",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -40,19 +41,14 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p gui/tsconfig.json",
     "selftest": "node scripts/selftest.mjs",
-    "preview": "vite --config preview/vite.config.mjs",
     "pack:check": "npm pack --dry-run",
     "prepack": "npm run typecheck && npm run build"
   },
   "devDependencies": {
-    "@opencode/plugin": "2.3.2",
+    "@opencode/plugin": "2.6.6",
     "@types/node": "^22.20.5",
-    "effect": "4.1.0",
-    "solid-js": "^1.9.12",
-    "typescript": "^5.9.3",
-    "vite": "^7.1.0",
-    "vite-plugin-solid": "^2.11.8"
+    "typescript": "^5.9.3"
   }
 }

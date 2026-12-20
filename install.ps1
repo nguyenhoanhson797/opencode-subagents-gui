@@ -14,7 +14,7 @@
   irm https://github.com/nguyenhoanhson797/opencode-subagents-gui/releases/latest/download/install.ps1 | iex
 
 .EXAMPLE
-  .\install.ps1 -Version 0.1.0
+  .\install.ps1 -Version 0.2.0
 #>
 [CmdletBinding()]
 param(
@@ -70,9 +70,9 @@ try {
   if (-not (Test-Path (Join-Path $source "package.json"))) { $source = $temp }
 
   $manifest = Join-Path $source "package.json"
-  $bundle = Join-Path $source "dist\gui-experimental.cjs"
+  $bundle = Join-Path $source "gui\plugin.toml"
   if (-not (Test-Path $manifest) -or -not (Test-Path $bundle)) {
-    throw "The download is not a built plugin (package.json and dist/gui-experimental.cjs are required)."
+    throw "The download is not a built plugin (package.json and gui/plugin.toml are required)."
   }
 
   Write-Step "Installing to $target"

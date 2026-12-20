@@ -1,0 +1,11 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "subagents-desktop"
+name = "OpenCode Subagents"
+version = "0.2.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Create, edit, override and track OpenCode subagents from Settings and a side panel"
+capabilities = ["server-rpc", "server-write"]
+
+[[stores]]
+name = "prefs"

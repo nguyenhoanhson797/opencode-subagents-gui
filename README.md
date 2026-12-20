@@ -7,7 +7,8 @@ keeps the side panel focused on live runs.
 
 The Desktop plugin pattern is based on
 [`opencode-usage-gui`](https://github.com/nguyenhoanhson797/opencode-usage-gui) (MIT): one server
-entry for RPC and file access, one `./gui-experimental` bundle for the window.
+entry for RPC and file access, and a Psychoscript window part in `gui/` (its
+`./gui-experimental` export points at `gui/plugin.toml`).
 
 ## Features
 
@@ -83,8 +84,10 @@ switch on, and **Settings › Subagents** is the editor. If you previously added
 | Update from npm | `opencode plugin update opencode-subagents-gui` |
 | Uninstall | `opencode plugin remove opencode-subagents-gui`, or delete the plugin folder. |
 
-Requirements: OpenCode Desktop with the experimental GUI plugin API, built against
-`@opencode/plugin` 2.3.2. The web/mobile client does not load GUI plugin bundles.
+Requirements: OpenCode 2.6.6+ with Psychoscript GUI plugins (contract 1.22), built against
+`@opencode/plugin` 2.6.6. Version 0.1.x used the legacy Electron bundle that OpenCode 2.6+
+ignores, so update to 0.2.0 on new Desktop versions. On first run, approve the plugin's
+`server-rpc` and `server-write` capabilities. The web/mobile client does not load GUI plugins.
 
 ### From a checkout (unreleased code)
 
@@ -105,7 +108,8 @@ Point the **global** config at the directory:
 }
 ```
 
-Window changes reload when the bundle is rebuilt; server changes load once per Desktop start.
+The window part loads from the `gui/` TypeScript source directly, so window changes reload with
+the folder; server changes load once per Desktop start.
 
 ## Use
 
@@ -151,11 +155,12 @@ Review the current changes. List findings in severity order with file and line r
 
 ### Live tracking
 
-The side panel's **In this session** section is the whole tab: it polls the child sessions of the
-routed session (direct and nested, up to four levels). A row shows the agent id, session title,
-status, model, token total, API-equivalent cost, and elapsed or updated time. Running rows offer
-**Stop**; every row offers **Open subagent session**. The refresh interval is set in Settings, or
-turned off.
+The side panel's **In this session** section is the whole tab: it reads the child sessions of the
+routed session (direct and nested, up to four levels) from the sessions OpenCode Desktop already
+holds, and re-reads them at the refresh interval set in Settings (or turns polling off, keeping a
+slow ticker so elapsed times still advance). A row shows the agent id, session title, status,
+model, token total, API-equivalent cost, and elapsed or updated time. Running rows offer
+**Stop**; every row offers **Open subagent session**.
 
 ## Permissions and safety
 
@@ -191,16 +196,15 @@ turned off.
 ## Development
 
 ```sh
-pnpm typecheck
+pnpm typecheck      # server tsconfig + gui tsconfig
 pnpm build
 pnpm selftest
-pnpm preview        # local preview harness on http://127.0.0.1:5199
 ```
 
-`pnpm build` writes both halves: `dist/server` (plain ESM) and
-`dist/gui-experimental.cjs` (CommonJS for OpenCode Desktop). The build script mirrors the
-`opencode-usage-gui` build: staged output and in-place moves so a running app never sees a missing
-bundle.
+`pnpm build` compiles only the server part into `dist/server` (plain ESM); the GUI part ships as
+TypeScript source in `gui/` and Desktop loads it directly, so there is no GUI build step or dev
+preview harness. The build script mirrors the `opencode-usage-gui` build: staged output and
+in-place moves so a running app never sees a missing module.
 
 ## License
 

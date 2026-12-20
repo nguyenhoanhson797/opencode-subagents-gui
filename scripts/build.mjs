@@ -1,19 +1,17 @@
 /**
- * Builds both parts of the plugin:
- * - the server part, plain ESM for Node/Bun, with `tsc`;
- * - the GUI part, one CommonJS bundle for OpenCode Desktop, with Vite and OpenCode's `gui()`
- *   preset.
+ * Builds the server part (plain ESM for Node/Bun, with `tsc`) into `dist/`.
  *
- * Both write to `.dist-staging` first and are then moved over `dist/` one file at a time. The
- * app watches this folder and fetches `gui-experimental.cjs` while it runs, so deleting `dist/`
- * first would leave it with a missing bundle for a few seconds; an in-place rename never does.
+ * The GUI part needs no build: OpenCode Desktop loads the `gui/` folder (Psychoscript,
+ * `plugin.toml` + TypeScript source) directly and strips its types on load. That is the
+ * package's `./gui-experimental` export.
+ *
+ * Output is staged in `.dist-staging` first and then moved over `dist/` one file at a
+ * time, so a running app never sees a missing module.
  */
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { gui } from "@opencode/plugin/gui/vite";
-import { build } from "vite";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const staging = path.join(root, ".dist-staging");
@@ -28,13 +26,6 @@ execFileSync(process.execPath, [tsc, "-p", "tsconfig.build.json", "--outDir", st
   stdio: "inherit",
 });
 
-await build({
-  configFile: false,
-  root,
-  logLevel: "warn",
-  plugins: [gui({ entry: "src/gui/index.tsx", outFile: ".dist-staging/gui-experimental.cjs" })],
-});
-
 /** Moves the staged files over `dist/`, replacing each one in place. */
 const published = new Set();
 
@@ -43,7 +34,8 @@ function publish(from, to, prefix = "") {
   // A module that others import goes in before the ones that import it: `index.js` last.
   const rank = (entry) => (entry.name === "index.js" ? 2 : entry.isDirectory() ? 1 : 0);
   const entries = readdirSync(from, { withFileTypes: true }).sort(
-    (a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name),
+    (a, b) =>
+      rank(a) - rank(b) || a.name.localeCompare(b.name),
   );
   for (const entry of entries) {
     const source = path.join(from, entry.name);
