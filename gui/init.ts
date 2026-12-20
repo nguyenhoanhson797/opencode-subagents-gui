@@ -806,7 +806,14 @@ export default plugin.defineWindow((ctx) => {
       const isMobile = props.placement === "mobile";
       const visibleCount = Math.min(rows.length, Math.max(LIVE_PAGE, state.liveLimit));
       const remaining = rows.length - visibleCount;
-      const listHeight = Math.max(120, props.height - 170 - (remaining > 0 ? 40 : 0));
+      const ROW_HEIGHT = 72;
+      const ROW_GAP = 12;
+      const listMax = Math.max(120, props.height - 170 - (remaining > 0 ? 40 : 0));
+      // Hug the content: a short run history gives a short card, and the list only
+      // becomes as tall as the pane when there are enough rows to fill it.
+      const listContent =
+        visibleCount * ROW_HEIGHT + Math.max(0, visibleCount - 1) * ROW_GAP;
+      const listHeight = Math.max(ROW_HEIGHT, Math.min(listMax, listContent));
       const growMore = () => {
         if (visibleCount < rows.length) {
           state.liveLimit = visibleCount + LIVE_PAGE;
