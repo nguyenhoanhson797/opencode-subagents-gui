@@ -2000,11 +2000,16 @@ export default plugin.defineWindow((ctx) => {
 
   function settingsBody() {
     const p = getPrefs();
-    const agentsNode = state.editing ? editorBody(state.editing) : managerBody();
+    // The editor is its own view: while it is open the page shows only it,
+    // with the back arrow in its header returning to the list. The main page
+    // (agent list, surfaces, defaults) is never mixed under it.
+    if (state.editing) {
+      return ui.col({ w: "full", pad: 16 }, [editorBody(state.editing)]);
+    }
     return ui.col({ w: "full", pad: 16, gap: 20 }, [
       ui.col({ w: "full", gap: 10 }, [
         ui.text(t("settings.agents"), { size: 14, weight: "semibold" }),
-        agentsNode,
+        managerBody(),
       ]),
       ui.settingsList({ title: t("settings.section.surfaces") }, [
         ui.settingsRow(
