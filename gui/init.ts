@@ -597,7 +597,7 @@ export default plugin.defineWindow((ctx) => {
   function fieldBlock(label: string, required: boolean, hint: string | undefined, node: UiNode): UiNode {
     const children: UiNode[] = [labelText(label, required), node];
     if (hint) children.push(hintText(hint));
-    return ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3 }, children);
+    return ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3, align: "stretch" }, children);
   }
 
   /* ---------------- live tracker ---------------- */
@@ -1313,7 +1313,7 @@ export default plugin.defineWindow((ctx) => {
           );
 
     const advancedChildren: UiNode[] = [
-      ui.row({ w: "full", gap: 12, align: "start" }, [
+      ui.row({ w: "full", gap: 12, align: "stretch" }, [
         fieldBlock(t("editor.steps"), false, t("editor.steps.hint"), ui.field({
           editor: stepsEd,
           label: t("editor.steps"),
@@ -1342,7 +1342,7 @@ export default plugin.defineWindow((ctx) => {
           hintText(t("editor.color.hint")),
         ]),
       ]),
-      ui.row({ w: "full", gap: 12, align: "start" }, [
+      ui.row({ w: "full", gap: 12, align: "stretch" }, [
         ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3 }, [
           labelText(t("editor.hidden")),
           ui.switch({
@@ -1437,7 +1437,7 @@ export default plugin.defineWindow((ctx) => {
     }
 
     children.push(
-      ui.row({ w: "full", gap: 12, align: "start" }, [
+      ui.row({ w: "full", gap: 12, align: "stretch" }, [
         fieldBlock(t("editor.id"), true, t("editor.id.hint"), ui.field({
           editor: idEd,
           label: t("editor.id"),
@@ -1480,7 +1480,7 @@ export default plugin.defineWindow((ctx) => {
           }
         },
       })),
-      ui.row({ w: "full", gap: 12, align: "start" }, [
+      ui.row({ w: "full", gap: 12, align: "stretch" }, [
         fieldBlock(t("editor.model"), false, modelHint, ui.select({
           label: t("editor.model"),
           value: parsed.base,
@@ -1671,6 +1671,7 @@ export default plugin.defineWindow((ctx) => {
         }),
       ]),
       ui.field({
+        w: "full",
         editor: searchEd,
         label: t("panel.search"),
         placeholder: t("panel.search.placeholder"),
