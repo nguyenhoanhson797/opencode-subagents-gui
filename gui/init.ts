@@ -317,6 +317,7 @@ export default plugin.defineWindow((ctx) => {
 
   const prefs = Store.Value<Prefs>("prefs", { ...DEFAULT_PREFS });
   const changed = ctx.CreateSignal();
+  const LIVE_PAGE = 30;
 
   const getPrefs = (): Prefs => prefs.Get();
   const setPrefs = (patch: Partial<Prefs>) => {
@@ -359,6 +360,8 @@ export default plugin.defineWindow((ctx) => {
     modelsLoaded: false,
     editing: undefined as Editing | undefined,
     stoppingId: undefined as string | undefined,
+    /** Tracker rows revealed so far; grows by LIVE_PAGE via scroll/load-more. */
+    liveLimit: 30,
   };
 
   let agentsSeq = 0;
@@ -754,6 +757,13 @@ export default plugin.defineWindow((ctx) => {
     const p = getPrefs();
     const now = System.Now();
     const rows = p.live ? liveRowsFor(props) : [];
+    // Newest runs first, so a just-started subagent is always the top row.
+    const sorted = [...rows].sort(
+      (a, b) =>
+        (b.session.created ?? 0) - (a.session.created ?? 0) ||
+        (b.session.updated ?? 0) - (a.session.updated ?? 0) ||
+        b.session.id.localeCompare(a.session.id),
+    );
     const running = rows.filter((row) => row.running).length;
 
     const children: UiNode[] = [
@@ -784,20 +794,76 @@ export default plugin.defineWindow((ctx) => {
       children.push(ui.text(t("panel.live.off"), { color: "text-muted", wrap: true }));
     } else if (rows.length === 0) {
       children.push(ui.text(t("panel.live.empty"), { color: "text-muted" }));
-    } else {
+    } else if (props.placement === "mobile") {
       children.push(
         cardFrame(
-          rows.flatMap((row, index) => [
+          sorted.flatMap((row, index) => [
             ...(index > 0 ? [ui.divider({})] : []),
             runRowNode(row, now),
           ]),
         ),
       );
+    } else {
+      // Side pane: virtualized list (only visible rows are built) revealed a page at a
+      // time; scrolling near the end or the button below reveals more. The list gets
+      // the pane height minus header/footer/card chrome, so the panel itself does not
+      // scroll — the list scrolls.
+      const visibleCount = Math.min(sorted.length, Math.max(LIVE_PAGE, state.liveLimit));
+      const remaining = sorted.length - visibleCount;
+      const listHeight = Math.max(120, props.height - 170 - (remaining > 0 ? 40 : 0));
+      const growMore = () => {
+        if (visibleCount < sorted.length) {
+          state.liveLimit = visibleCount + LIVE_PAGE;
+          changed.Fire();
+        }
+      };
+      children.push(
+        cardFrame([
+          ui.virtualList({
+            w: "full",
+            h: listHeight,
+            count: visibleCount,
+            estimatedRowHeight: 58,
+            version: `${sorted.length}:${sorted.reduce((sum, r) => sum + r.session.version, 0)}:${state.liveLimit}:${Math.floor(now / 60_000)}`,
+            scrollY: true,
+            rowKey: (index) => sorted[index]?.session.id ?? String(index),
+            renderRow: (index) => {
+              const row = sorted[index];
+              return row ? runRowNode(row, now) : ui.box({ w: "full", h: 0 });
+            },
+            onVisibleRows: (ev) => {
+              if (ev.last !== undefined && ev.last >= visibleCount - 4) growMore();
+            },
+          }),
+        ]),
+      );
+      if (remaining > 0) {
+        children.push(
+          ui.row({ w: "full", justify: "center" }, [
+            ui.button({
+              text: t("panel.live.loadMore", { count: String(remaining) }),
+              variant: "neutral",
+              size: "small",
+              onPress: growMore,
+            }),
+          ]),
+        );
+      }
     }
 
     children.push(ui.text(t("panel.panelNote"), { color: "text-muted", size: 12, wrap: true }));
 
-    return ui.col({ w: "full", h: "full", pad: 12, gap: 10, fill: "bg-base", scrollY: true }, children);
+    return ui.col(
+      {
+        w: "full",
+        h: "full",
+        pad: 12,
+        gap: 10,
+        fill: "bg-base",
+        scrollY: props.placement === "mobile",
+      },
+      children,
+    );
   }
 
   /* ---------------- editor ---------------- */

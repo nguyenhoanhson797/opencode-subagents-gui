@@ -19,6 +19,7 @@
   "panel.live.idle": "idle",
   "panel.live.open": "Open subagent session",
   "panel.live.stop": "Stop subagent",
+  "panel.live.loadMore": "Load more ({{count}} remaining)",
   "panel.sub": "Subagent runs in this session",
   "panel.manage": "Manage agents",
   "panel.live.off": "Live tracking is off. Turn it on in Settings › Subagents.",

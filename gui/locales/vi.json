@@ -19,6 +19,7 @@
   "panel.live.idle": "đang chờ",
   "panel.live.open": "Mở phiên subagent",
   "panel.live.stop": "Dừng subagent",
+  "panel.live.loadMore": "Tải thêm (còn {{count}})",
   "panel.sub": "Các lượt chạy subagent trong phiên này",
   "panel.manage": "Quản lý agent",
   "panel.live.off": "Theo dõi trực tiếp đang tắt. Bật trong Cài đặt › Subagents.",
