@@ -1447,6 +1447,7 @@ export default plugin.defineWindow((ctx) => {
     const advancedChildren: UiNode[] = [
       formSection(t("editor.section.limits"), [
         formRow(t("editor.steps"), false, t("editor.steps.hint"), ui.field({
+          key: "field-steps",
           w: 120,
           editor: stepsEd,
           label: t("editor.steps"),
@@ -1455,6 +1456,7 @@ export default plugin.defineWindow((ctx) => {
         })),
         formRow(t("editor.color"), false, t("editor.color.hint"), ui.row({ gap: 8, align: "center" }, [
           ui.field({
+            key: "field-color",
             w: 120,
             editor: colorEd,
             label: t("editor.color"),
@@ -1471,6 +1473,7 @@ export default plugin.defineWindow((ctx) => {
           }),
         ])),
         formRow(t("editor.hidden"), false, t("editor.hidden.hint"), ui.switch({
+          key: "switch-hidden",
           label: t("editor.hidden"),
           checked: ed.hidden,
           onChange: (ev) => {
@@ -1479,6 +1482,7 @@ export default plugin.defineWindow((ctx) => {
           },
         })),
         formRow(t("editor.disabled"), false, t("editor.disabled.hint"), ui.switch({
+          key: "switch-disabled",
           label: t("editor.disabled"),
           checked: ed.disabled,
           onChange: (ev) => {
@@ -1532,6 +1536,7 @@ export default plugin.defineWindow((ctx) => {
       ]),
       cardFrame([
         fieldBlock(t("editor.body"), false, t("editor.body.hint"), ui.field({
+          key: "field-body",
           w: "full",
           editor: bodyEd,
           label: t("editor.body"),
@@ -1565,6 +1570,7 @@ export default plugin.defineWindow((ctx) => {
     children.push(
       formSection(t("editor.section.general"), [
         formRow(t("editor.id"), true, t("editor.id.hint"), ui.field({
+          key: "field-id",
           w: 280,
           editor: idEd,
           label: t("editor.id"),
@@ -1572,6 +1578,7 @@ export default plugin.defineWindow((ctx) => {
           invalid: errors.includes(t("editor.error.id")),
         })),
         formRowStacked(t("editor.description"), true, t("editor.description.hint"), ui.field({
+          key: "field-description",
           w: "full",
           editor: descEd,
           label: t("editor.description"),
@@ -1579,6 +1586,7 @@ export default plugin.defineWindow((ctx) => {
           invalid: errors.includes(t("editor.error.description")),
         })),
         formRow(t("editor.scope"), false, t("editor.scope.hint"), ui.select({
+          key: "select-scope",
           w: 280,
           label: t("editor.scope"),
           value: ed.scope,
@@ -1597,6 +1605,7 @@ export default plugin.defineWindow((ctx) => {
       ]),
       formSection(t("editor.section.model"), [
         formRow(t("editor.model"), false, modelHint, ui.select({
+          key: "select-model",
           w: 280,
           label: t("editor.model"),
           value: parsed.base,
@@ -1606,6 +1615,7 @@ export default plugin.defineWindow((ctx) => {
           },
         })),
         formRow(t("editor.variant"), false, state.modelsError, ui.select({
+          key: "select-variant",
           w: 280,
           label: t("editor.variant"),
           value: parsed.variant,
@@ -1619,6 +1629,7 @@ export default plugin.defineWindow((ctx) => {
           },
         })),
         formRow(t("editor.mode"), false, t("editor.mode.hint"), ui.select({
+          key: "select-mode",
           w: 280,
           label: t("editor.mode"),
           value: ed.mode,
@@ -1635,6 +1646,7 @@ export default plugin.defineWindow((ctx) => {
         ui.col({ w: "full", gap: 5 }, [
           labelText(t("editor.system")),
           ui.field({
+            key: "field-system",
             w: "full",
             editor: systemEd,
             label: t("editor.system"),
@@ -1809,6 +1821,7 @@ export default plugin.defineWindow((ctx) => {
         }),
       ]),
       ui.field({
+        key: "field-search",
         w: "full",
         editor: searchEd,
         label: t("panel.search"),
@@ -1997,6 +2010,7 @@ export default plugin.defineWindow((ctx) => {
         ui.settingsRow(
           { id: "panel", title: t("settings.panel"), description: t("settings.panel.description") },
           ui.switch({
+            key: "switch-panel",
             label: t("settings.panel"),
             checked: p.panel,
             onChange: (ev) => setPrefs({ panel: ev.checked ?? !p.panel }),
@@ -2005,6 +2019,7 @@ export default plugin.defineWindow((ctx) => {
         ui.settingsRow(
           { id: "live", title: t("settings.live"), description: t("settings.live.description") },
           ui.switch({
+            key: "switch-live",
             label: t("settings.live"),
             checked: p.live,
             disabled: !p.panel,
@@ -2020,6 +2035,7 @@ export default plugin.defineWindow((ctx) => {
             description: t("settings.defaultScope.description"),
           },
           ui.select({
+            key: "select-default-scope",
             label: t("settings.defaultScope"),
             value: scopeOf(p),
             options: [
@@ -2038,6 +2054,7 @@ export default plugin.defineWindow((ctx) => {
             description: t("settings.refresh.description"),
           },
           ui.select({
+            key: "select-refresh",
             label: t("settings.refresh"),
             value: refreshOf(p),
             options: REFRESH_OPTIONS.map((value) => ({
@@ -2059,6 +2076,7 @@ export default plugin.defineWindow((ctx) => {
             description: t("settings.showHidden.description"),
           },
           ui.switch({
+            key: "switch-show-hidden",
             label: t("settings.showHidden"),
             checked: p.showHidden,
             onChange: (ev) => setPrefs({ showHidden: ev.checked ?? !p.showHidden }),
