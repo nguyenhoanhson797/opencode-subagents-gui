@@ -609,6 +609,37 @@ export default plugin.defineWindow((ctx) => {
     return ui.col({ w: "full", grow, shrink: true, minW: 0, gap: 3, align: "stretch" }, children);
   }
 
+  /**
+   * One form row in the host's settings idiom: label and hint on the left, the
+   * control in a fixed column on the right, so every control lines up vertically
+   * (bare-looking selects included) and hints of different lengths do not push
+   * the controls to different heights.
+   */
+  function formRow(
+    label: string,
+    required: boolean,
+    hint: string | undefined,
+    control: UiNode,
+  ): UiNode {
+    return ui.row({ w: "full", align: "center", gap: 20, py: 10 }, [
+      ui.col({ grow: 1, shrink: true, minW: 0, gap: 2 }, [
+        labelText(label, required),
+        ...(hint ? [hintText(hint)] : []),
+      ]),
+      control,
+    ]);
+  }
+
+  /** A titled group of rows: section heading, then the rows split by hairlines. */
+  function formSection(title: string, rows: UiNode[]): UiNode {
+    const children: UiNode[] = [ui.text(title, { size: 12, weight: "semibold", color: "text-muted" })];
+    rows.forEach((node, index) => {
+      if (index > 0) children.push(ui.divider({}));
+      children.push(node);
+    });
+    return cardFrame(children);
+  }
+
   /* ---------------- live tracker ---------------- */
 
   type LiveRow = { session: Session; depth: number; running: boolean };
@@ -1395,118 +1426,109 @@ export default plugin.defineWindow((ctx) => {
           );
 
     const advancedChildren: UiNode[] = [
-      ui.row({ w: "full", gap: 12, align: "stretch" }, [
-        fieldBlock(t("editor.steps"), false, t("editor.steps.hint"), ui.field({
-          w: "full",
+      formSection(t("editor.section.limits"), [
+        formRow(t("editor.steps"), false, t("editor.steps.hint"), ui.field({
+          w: 120,
           editor: stepsEd,
           label: t("editor.steps"),
           placeholder: "8",
           invalid: errors.includes(t("editor.error.steps")),
         })),
-        ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3, align: "stretch" }, [
-          labelText(t("editor.color")),
-          ui.row({ w: "full", gap: 8, align: "center" }, [
-            ui.field({
-              w: "full",
-              editor: colorEd,
-              label: t("editor.color"),
-              placeholder: "#ff6b6b",
-              invalid: errors.includes(t("editor.error.color")),
-              grow: 1,
-            }),
-            ui.box({
-              w: 18,
-              h: 18,
-              radius: 4,
-              fill: colorValid ? ui.hex(colorText) : ("surface-2" as const),
-              border: "border-base",
-              borderWidth: 0.5,
+        formRow(t("editor.color"), false, t("editor.color.hint"), ui.row({ gap: 8, align: "center" }, [
+          ui.field({
+            w: 120,
+            editor: colorEd,
+            label: t("editor.color"),
+            placeholder: "#ff6b6b",
+            invalid: errors.includes(t("editor.error.color")),
+          }),
+          ui.box({
+            w: 18,
+            h: 18,
+            radius: 4,
+            fill: colorValid ? ui.hex(colorText) : ("surface-2" as const),
+            border: "border-base",
+            borderWidth: 0.5,
+          }),
+        ])),
+        formRow(t("editor.hidden"), false, t("editor.hidden.hint"), ui.switch({
+          label: t("editor.hidden"),
+          checked: ed.hidden,
+          onChange: (ev) => {
+            ed.hidden = ev.checked ?? !ed.hidden;
+            changed.Fire();
+          },
+        })),
+        formRow(t("editor.disabled"), false, t("editor.disabled.hint"), ui.switch({
+          label: t("editor.disabled"),
+          checked: ed.disabled,
+          onChange: (ev) => {
+            ed.disabled = ev.checked ?? !ed.disabled;
+            changed.Fire();
+          },
+        })),
+      ]),
+      cardFrame([
+        ui.col({ w: "full", gap: 6 }, [
+          ui.row({ w: "full", align: "center", gap: 8 }, [
+            labelText(t("editor.permissions")),
+            ui.spacer({ grow: 1 }),
+            ui.button({
+              text: t("editor.permissions.add"),
+              icon: "plus",
+              variant: "ghost",
+              size: "small",
+              onPress: () => {
+                ed.permRows.push({
+                  actionEd: ctx.CreateEditor("shell"),
+                  resourceEd: ctx.CreateEditor("*"),
+                  effect: "ask",
+                });
+                changed.Fire();
+              },
             }),
           ]),
-          hintText(t("editor.color.hint")),
+          hintText(t("editor.permissions.hint")),
+          ...permNodes,
+        ]),
+        ui.divider({}),
+        ui.col({ w: "full", gap: 6 }, [
+          ui.row({ w: "full", align: "center", gap: 8 }, [
+            labelText(t("editor.headers")),
+            ui.spacer({ grow: 1 }),
+            ui.button({
+              text: t("editor.headers.add"),
+              icon: "plus",
+              variant: "ghost",
+              size: "small",
+              onPress: () => {
+                ed.headerRows.push({ nameEd: ctx.CreateEditor(""), valueEd: ctx.CreateEditor("") });
+                changed.Fire();
+              },
+            }),
+          ]),
+          hintText(t("editor.request.hint")),
+          ...headerNodes,
         ]),
       ]),
-      ui.row({ w: "full", gap: 12, align: "stretch" }, [
-        ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3 }, [
-          labelText(t("editor.hidden")),
-          ui.switch({
-            label: t("editor.hidden"),
-            checked: ed.hidden,
-            onChange: (ev) => {
-              ed.hidden = ev.checked ?? !ed.hidden;
-              changed.Fire();
-            },
-          }),
-          hintText(t("editor.hidden.hint")),
-        ]),
-        ui.col({ w: "full", grow: 1, shrink: true, minW: 0, gap: 3 }, [
-          labelText(t("editor.disabled")),
-          ui.switch({
-            label: t("editor.disabled"),
-            checked: ed.disabled,
-            onChange: (ev) => {
-              ed.disabled = ev.checked ?? !ed.disabled;
-              changed.Fire();
-            },
-          }),
-          hintText(t("editor.disabled.hint")),
-        ]),
+      cardFrame([
+        fieldBlock(t("editor.body"), false, t("editor.body.hint"), ui.field({
+          w: "full",
+          editor: bodyEd,
+          label: t("editor.body"),
+          placeholder: '{\n  "temperature": 0.1\n}',
+          multiline: true,
+          mono: true,
+          invalid: bodyError !== undefined,
+        })),
       ]),
-      ui.col({ w: "full", gap: 6 }, [
-        ui.row({ w: "full", align: "center", gap: 8 }, [
-          labelText(t("editor.permissions")),
-          ui.spacer({ grow: 1 }),
-          ui.button({
-            text: t("editor.permissions.add"),
-            icon: "plus",
-            variant: "ghost",
-            size: "small",
-            onPress: () => {
-              ed.permRows.push({
-                actionEd: ctx.CreateEditor("shell"),
-                resourceEd: ctx.CreateEditor("*"),
-                effect: "ask",
-              });
-              changed.Fire();
-            },
-          }),
-        ]),
-        hintText(t("editor.permissions.hint")),
-        ...permNodes,
-      ]),
-      ui.col({ w: "full", gap: 6 }, [
-        ui.row({ w: "full", align: "center", gap: 8 }, [
-          labelText(t("editor.headers")),
-          ui.spacer({ grow: 1 }),
-          ui.button({
-            text: t("editor.headers.add"),
-            icon: "plus",
-            variant: "ghost",
-            size: "small",
-            onPress: () => {
-              ed.headerRows.push({ nameEd: ctx.CreateEditor(""), valueEd: ctx.CreateEditor("") });
-              changed.Fire();
-            },
-          }),
-        ]),
-        hintText(t("editor.request.hint")),
-        ...headerNodes,
-      ]),
-      fieldBlock(t("editor.body"), false, t("editor.body.hint"), ui.field({
-        w: "full",
-        editor: bodyEd,
-        label: t("editor.body"),
-        placeholder: '{\n  "temperature": 0.1\n}',
-        multiline: true,
-        mono: true,
-        invalid: bodyError !== undefined,
-      })),
     ];
     if ((seed.unknownKeys?.length ?? 0) > 0) {
       advancedChildren.push(
         hintText(t("editor.extra.note", { keys: (seed.unknownKeys ?? []).join(", ") })),
       );
     }
+
 
     const children: UiNode[] = [editorHeader(ed)];
 
@@ -1522,16 +1544,16 @@ export default plugin.defineWindow((ctx) => {
     }
 
     children.push(
-      ui.row({ w: "full", gap: 12, align: "stretch" }, [
-        fieldBlock(t("editor.id"), true, t("editor.id.hint"), ui.field({
-          w: "full",
+      formSection(t("editor.section.general"), [
+        formRow(t("editor.id"), true, t("editor.id.hint"), ui.field({
+          w: 280,
           editor: idEd,
           label: t("editor.id"),
           disabled: locked,
           invalid: errors.includes(t("editor.error.id")),
         })),
-        fieldBlock(t("editor.scope"), false, t("editor.scope.hint"), ui.select({
-          w: "full",
+        formRow(t("editor.scope"), false, t("editor.scope.hint"), ui.select({
+          w: 280,
           label: t("editor.scope"),
           value: ed.scope,
           disabled: locked,
@@ -1543,83 +1565,87 @@ export default plugin.defineWindow((ctx) => {
             }
           },
         })),
+        formRow(t("editor.description"), true, t("editor.description.hint"), ui.field({
+          w: 280,
+          editor: descEd,
+          label: t("editor.description"),
+          invalid: errors.includes(t("editor.error.description")),
+        })),
+        ...(conflicts.other
+          ? [ui.text(t("editor.conflict.other"), { color: "text-muted", size: 12, wrap: true })]
+          : []),
       ]),
-    );
-
-    if (conflicts.other) {
-      children.push(ui.text(t("editor.conflict.other"), { color: "text-muted", size: 12, wrap: true }));
-    }
-
-    children.push(
-      fieldBlock(t("editor.description"), true, t("editor.description.hint"), ui.field({
-        w: "full",
-        editor: descEd,
-        label: t("editor.description"),
-        invalid: errors.includes(t("editor.error.description")),
-      })),
-      ui.row({ w: "full", gap: 12, align: "stretch" }, [
-        fieldBlock(t("editor.model"), false, modelHint, ui.select({
-          w: "full",
+      formSection(t("editor.section.model"), [
+        formRow(t("editor.model"), false, modelHint, ui.select({
+          w: 280,
           label: t("editor.model"),
           value: parsed.base,
           options: modelOptions,
           onChange: (ev) => {
             if (ev.value !== undefined) changeModel(ev.value);
           },
-        }), 2),
-        fieldBlock(
-          t("editor.variant"),
-          false,
-          state.modelsError,
-          ui.select({
-            w: "full",
-            label: t("editor.variant"),
-            value: parsed.variant,
-            disabled: !parsed.base || variantIds.length === 0,
-            options: [
-              { value: "", label: t("editor.variant.default") },
-              ...variantIds.map((variant) => ({ value: variant, label: variant })),
-            ],
-            onChange: (ev) => {
-              if (ev.value !== undefined) changeVariant(ev.value);
-            },
-          }),
-        ),
-      ]),
-      fieldBlock(t("editor.mode"), false, t("editor.mode.hint"), ui.select({
-        w: "full",
-        label: t("editor.mode"),
-        value: ed.mode,
-        options: AGENT_MODES.map((mode) => ({ value: mode, label: t(`editor.mode.${mode}`) })),
-        onChange: (ev) => {
-          if (ev.value) {
-            ed.mode = ev.value as AgentMode;
-            changed.Fire();
-          }
-        },
-      })),
-      fieldBlock(t("editor.system"), false, t("editor.system.hint"), ui.field({
-        w: "full",
-        editor: systemEd,
-        label: t("editor.system"),
-        multiline: true,
-      })),
-      ui.collapsible(
-        {
-          title: `${t("editor.advanced")} — ${t("editor.advanced.summary")}`,
-          open: ed.advancedOpen,
-          onToggle: () => {
-            ed.advancedOpen = !ed.advancedOpen;
-            changed.Fire();
+        })),
+        formRow(t("editor.variant"), false, state.modelsError, ui.select({
+          w: 280,
+          label: t("editor.variant"),
+          value: parsed.variant,
+          disabled: !parsed.base || variantIds.length === 0,
+          options: [
+            { value: "", label: t("editor.variant.default") },
+            ...variantIds.map((variant) => ({ value: variant, label: variant })),
+          ],
+          onChange: (ev) => {
+            if (ev.value !== undefined) changeVariant(ev.value);
           },
-        },
-        [ui.col({ w: "full", gap: 12, pad: 4 }, advancedChildren)],
+        })),
+        formRow(t("editor.mode"), false, t("editor.mode.hint"), ui.select({
+          w: 280,
+          label: t("editor.mode"),
+          value: ed.mode,
+          options: AGENT_MODES.map((mode) => ({ value: mode, label: t(`editor.mode.${mode}`) })),
+          onChange: (ev) => {
+            if (ev.value) {
+              ed.mode = ev.value as AgentMode;
+              changed.Fire();
+            }
+          },
+        })),
+      ]),
+      cardFrame([
+        ui.col({ w: "full", gap: 5 }, [
+          labelText(t("editor.system")),
+          ui.field({
+            w: "full",
+            editor: systemEd,
+            label: t("editor.system"),
+            multiline: true,
+          }),
+          hintText(t("editor.system.hint")),
+        ]),
+      ]),
+      cardFrame(
+        [
+          ui.collapsible(
+            {
+              title: `${t("editor.advanced")} — ${t("editor.advanced.summary")}`,
+              open: ed.advancedOpen,
+              onToggle: () => {
+                ed.advancedOpen = !ed.advancedOpen;
+                changed.Fire();
+              },
+            },
+            [ui.col({ w: "full", gap: 12 }, advancedChildren)],
+          ),
+        ],
       ),
-      editorActions(ed),
+      ui.row({ w: "full", gap: 8, wrap: true, align: "center" }, [
+        ui.spacer({ grow: 1 }),
+        editorActions(ed),
+      ]),
     );
 
     const [header, ...form] = children;
-    return ui.col({ w: "full", gap: 12 }, [header, cardFrame(form)]);
+    return ui.col({ w: "full", gap: 12 }, [header, ...form]);
   }
 
   /* ---------------- agent manager ---------------- */
